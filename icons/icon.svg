@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#2a3a70"/><stop offset="1" stop-color="#0b1020"/></radialGradient>
+    <radialGradient id="moon" cx="40%" cy="38%" r="60%"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#f3e6c4"/><stop offset="1" stop-color="#c9b383"/></radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="eg" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="256" cy="210" r="132" fill="#f3e6c4" opacity=".35" filter="url(#glow)"/>
+  <circle cx="256" cy="210" r="120" fill="url(#moon)"/>
+  <circle cx="214" cy="176" r="18" fill="#d9c99c" opacity=".6"/><circle cx="292" cy="236" r="26" fill="#d9c99c" opacity=".5"/><circle cx="270" cy="158" r="10" fill="#d9c99c" opacity=".6"/>
+  <g fill="#070a14">
+    <path d="M0 512V372l40-60 30 40 34-92 38 86 26-36 34 72 30-44 24 30 30-70 36 78 28-40 34 58 32-86 36 92 28-42 32 50v204z"/>
+    <path d="M0 512V420c60-20 120-28 256-28s196 8 256 28v92z"/>
+  </g>
+  <g filter="url(#eg)" fill="#ff2a35"><ellipse cx="216" cy="440" rx="22" ry="10"/><ellipse cx="296" cy="440" rx="22" ry="10"/></g>
+  <g fill="#ff4d55"><ellipse cx="216" cy="440" rx="17" ry="7"/><ellipse cx="296" cy="440" rx="17" ry="7"/></g>
+  <g fill="#fff" opacity=".8"><circle cx="70" cy="70" r="3"/><circle cx="430" cy="90" r="2.5"/><circle cx="460" cy="200" r="2"/><circle cx="50" cy="210" r="2"/><circle cx="400" cy="40" r="2"/><circle cx="110" cy="140" r="1.8"/></g>
+</svg>
