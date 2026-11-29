@@ -25,6 +25,10 @@ export const ROLES = [
     short: 'Une fois par partie, transforme la victime des loups en loup au lieu de la tuer.',
     long: 'Il dévore avec la meute. Une seule fois, il peut décider que la victime est infectée : elle ne meurt pas et devient secrètement Loup-Garou (en gardant son éventuel pouvoir).',
     power: -5, w: { equilibre: 0.7, agressif: 2.5, strategique: 2, original: 1.2, chaotique: 1.5, debutant: 0 } },
+  { id: 'mere', name: 'Puissante Mère des Loups', emoji: '🐾', camp: 'loups', box: 1, max: 1, wolf: true, ed: '25 ans', minPlayers: 8,
+    short: 'Dévore avec la meute ; les 2 premières nuits, retire son pouvoir à un villageois.',
+    long: 'Elle dévore chaque nuit avec les loups. Lors des deux premières nuits, elle se réveille ensuite seule et désigne un joueur : si c’est un villageois doté d’un pouvoir, il le perd aussitôt et devient Simple Villageois (seuls elle et lui le savent). Sans effet sur les loups ; l’amour, lui, ne se retire pas.',
+    power: -4, w: { equilibre: 0.7, agressif: 2, strategique: 2, original: 2, chaotique: 1.5, debutant: 0 } },
 
   // ---------- VILLAGEOIS ----------
   { id: 'villageois', name: 'Simple Villageois', emoji: '🧑‍🌾', camp: 'village', box: 9, max: 30, filler: true,
@@ -103,6 +107,19 @@ export const ROLES = [
     short: 'Fait poser au premier mort une question de Spiritisme (cartes Nouvelle Lune).',
     long: 'Chaque nuit, elle peut choisir une question parmi une carte Spiritisme et désigner le joueur qui la posera le lendemain ; le premier éliminé répond par oui ou non. Nécessite les cartes Spiritisme de Nouvelle Lune.',
     power: 2, w: { equilibre: 0.6, agressif: 0.4, strategique: 1.2, original: 2.5, chaotique: 1.5, debutant: 0 } },
+
+  { id: 'marionnettiste', name: 'Marionnettiste', emoji: '🪆', camp: 'village', box: 1, max: 1, ed: '25 ans',
+    short: 'Attaqué par les loups, sa marionnette meurt à sa place… mais il devient muet.',
+    long: 'La première fois que les loups le désignent, sa marionnette prend le coup : il révèle sa carte et reste en jeu, mais ne peut plus parler (gestes autorisés, il vote toujours). S’il est désigné une seconde fois, par le vote ou par les loups, il quitte la partie.',
+    power: 2, w: { equilibre: 1.5, agressif: 1.5, strategique: 1.5, original: 2.5, chaotique: 1.5, debutant: 1 } },
+  { id: 'singe', name: 'Singe Savant', emoji: '🐒', camp: 'village', box: 1, max: 1, ed: '25 ans',
+    short: 'Une seule nuit, découvre des rôles à la chaîne… jusqu’à tomber sur un loup.',
+    long: 'Une seule nuit dans la partie, il découvre en secret le rôle d’un joueur. Tant qu’il tombe sur des villageois, il peut continuer avec d’autres joueurs. S’il découvre un loup-garou, il est éliminé.',
+    power: 3, w: { equilibre: 1.5, agressif: 1.5, strategique: 2.5, original: 2.5, chaotique: 2, debutant: 1 } },
+  { id: 'colosse', name: 'Colosse', emoji: '🗿', camp: 'village', box: 1, max: 1, ed: '25 ans',
+    short: 'Dévoré par les loups, il emporte l’un de ses agresseurs avec lui.',
+    long: 'S’il est éliminé par les loups, le meneur lui désigne les loups-garous et il en entraîne un dans la mort. Ce n’est pas un tir : il ne peut viser qu’un loup.',
+    power: 3, w: { equilibre: 1.5, agressif: 2, strategique: 1.5, original: 2, chaotique: 1.5, debutant: 1.5 } },
 
   // ---------- AMBIGUS ----------
   { id: 'voleur', name: 'Voleur', emoji: '🦹', camp: 'ambigu', box: 1, max: 1, extraCards: 2,

@@ -212,3 +212,4 @@ main.game { padding-bottom: 170px; }
 .rcard p { color: var(--muted); }
 
 @media (min-width: 520px) { .styles { grid-template-columns: repeat(6, 1fr); } }
+.pill.ed { background: rgba(138, 111, 209, .22); color: #c9b8ff; }

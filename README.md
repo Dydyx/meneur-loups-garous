@@ -1,11 +1,11 @@
 # Le Meneur de Thiercelieux
 
-Application web mobile (PWA) pour aider le **maître du jeu** des *Loups-Garous de Thiercelieux* — règles et personnages de l'édition **Le Pacte** (jeu de base, Nouvelle Lune, Le Village sans les bâtiments ni le Pyromane, Personnages).
+Application web mobile (PWA) pour aider le **maître du jeu** des *Loups-Garous de Thiercelieux* — règles et personnages de l'édition **Le Pacte** (jeu de base, Nouvelle Lune, Le Village sans les bâtiments ni le Pyromane, Personnages), complétées par les 4 rôles de l'édition 25 ans.
 
 ## Fonctionnalités
 
 - **Joueurs** : nombre, noms et ordre autour de la table (utilisé pour les voisins : Renard, Montreur d'Ours, Chevalier à l'Épée Rouillée).
-- **Rôles** : les 31 personnages du Pacte (hors Pyromane), options Capitaine (Maire), Garde Champêtre, cartes Événement Nouvelle Lune, Voyante bavarde.
+- **Rôles** : les 31 personnages du Pacte (hors Pyromane) + les 4 nouveaux rôles de l'édition 25 ans (Marionnettiste, Singe Savant, Colosse, Puissante Mère des Loups). Options Capitaine (Maire), Garde Champêtre, cartes Événement Nouvelle Lune, Voyante bavarde (seule option cochée par défaut).
 - **Cartes en plus** : gestion des 2 cartes du Voleur et des 3 cartes du Comédien.
 - **Assistant de composition** : propositions selon le nombre de joueurs et le style (équilibrée, agressive, stratégique, originale, chaotique, débutants). Le Simple Villageois n'est proposé qu'en dernier recours. Option : propositions rédigées par Claude avec votre propre clé API.
 - **Distribution** : saisie manuelle après distribution des cartes physiques, ou tirage au sort avec mode « passer le téléphone ».

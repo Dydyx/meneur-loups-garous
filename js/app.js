@@ -11,7 +11,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage indisponible */ } },
   del(k) { try { localStorage.removeItem(k); } catch { /* */ } },
 };
-const DEFAULT_OPTS = { maire: true, election: 'jour1', garde: false, evenements: false, bavarde: false, fratrie: false };
+const DEFAULT_OPTS = { maire: false, election: 'jour1', garde: false, evenements: false, bavarde: true, fratrie: false };
+const OPTS_VERSION = 2;
 const DEFAULT_SETUP = () => ({ players: Array.from({ length: 8 }, (_, i) => `Joueur ${i + 1}`), counts: {}, opts: { ...DEFAULT_OPTS }, style: 'equilibre', wish: '', explanation: '', assign: [], comedienCards: [] });
 
 const S = {
@@ -22,7 +23,8 @@ const S = {
   hist: store.get('lg_hist', []),
   tab: 'flow', toast: '', busy: false, open: {}, sheet: null, reveal: null,
 };
-S.setup.opts = { ...DEFAULT_OPTS, ...S.setup.opts };
+S.setup.opts = S.setup.optsV === OPTS_VERSION ? { ...DEFAULT_OPTS, ...S.setup.opts } : { ...DEFAULT_OPTS };
+S.setup.optsV = OPTS_VERSION;
 const save = () => { store.set('lg_setup', S.setup); store.set('lg_settings', S.settings); if (S.game) { store.set('lg_game', S.game); store.set('lg_hist', S.hist.slice(-40)); } };
 
 function toast(msg) { S.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.toast = ''; render(); }, 2600); }
@@ -114,7 +116,7 @@ function vRoles() {
         const v = c[r.id] || 0; const max = r.filler ? 30 : maxFor(r, S.settings);
         const off = r.needsEvents && !o.evenements;
         return `<div class="role-row ${v ? 'has' : ''} ${off ? 'off' : ''}">
-          <button class="role-main" data-act="ropen" data-id="${r.id}"><span class="r-emo">${r.emoji}</span><span class="r-txt"><b>${r.name}</b>${r.extraCards ? `<em class="pill">+${r.extraCards} cartes</em>` : ''}${off ? '<em class="pill">Événements requis</em>' : ''}<small>${S.open[r.id] ? r.long : r.short}</small></span></button>
+          <button class="role-main" data-act="ropen" data-id="${r.id}"><span class="r-emo">${r.emoji}</span><span class="r-txt"><b>${r.name}</b>${r.ed ? `<em class="pill ed">${r.ed}</em>` : ''}${r.extraCards ? `<em class="pill">+${r.extraCards} cartes</em>` : ''}${off ? '<em class="pill">Événements requis</em>' : ''}<small>${S.open[r.id] ? r.long : r.short}</small></span></button>
           <div class="stepper sm"><button data-act="rc" data-id="${r.id}" data-d="-1" ${v ? '' : 'disabled'}>−</button><span>${v}</span><button data-act="rc" data-id="${r.id}" data-d="1" ${v >= max || off ? 'disabled' : ''}>+</button></div>
         </div>`;
       }).join('')}</section>`).join('')}
@@ -260,6 +262,9 @@ function vDash(g) {
   if (g.raven) add('🐦‍⬛', 'Corbeau (+2 voix)', nm(g.raven));
   if (g.players.some(p => p.role === 'juge')) add('⚖️', 'Juge Bègue', g.judgeUsed ? 'Second vote utilisé' : 'Second vote disponible');
   g.players.filter(p => p.role === 'ancien').forEach(p => add('👴', `Ancien (${esc(p.name)})`, p.alive ? `${p.lives} vie${p.lives > 1 ? 's' : ''}` : 'Mort'));
+  g.players.filter(p => p.role === 'marionnettiste').forEach(p => add('🪆', `Marionnettiste (${esc(p.name)})`, !p.alive ? 'Mort' : g.puppetUsed ? 'Marionnette détruite — muet, prochaine désignation fatale' : 'Marionnette intacte'));
+  if (g.players.some(p => p.role === 'singe')) add('🐒', 'Singe Savant', g.monkeyUsed ? 'Pouvoir utilisé' : 'Pouvoir disponible (une nuit)');
+  if (g.players.some(p => p.role === 'mere')) add('🐾', 'Puissante Mère des Loups', `${g.turn <= 2 && g.phase !== 'day' || g.turn < 2 ? 'Retire un pouvoir les nuits 1 et 2' : 'Pouvoir terminé'}${g.players.some(p => p.lostPower) ? '<br><small>Pouvoirs retirés : ' + g.players.filter(p => p.lostPower).map(p => esc(p.name) + ' (' + roleName(p.lostPower) + ')').join(', ') + '</small>' : ''}`);
   if (g.villagePowersLost) add('⚠️', 'Villageois', 'Ont perdu leurs pouvoirs', 'bad');
   if (g.rustyPending) add('🗡️', 'Blessé par l’Épée Rouillée', `${nm(g.rustyPending)} (meurt la nuit prochaine)`, 'bad');
   if (g.center.comedien.length || g.center.comedienUsed.length) add('🎭', 'Cartes du Comédien', `${g.center.comedien.map(id => roleEmoji(id) + ' ' + roleName(id)).join(', ') || 'aucune'}${g.comedienDay ? `<br><small>Joue actuellement : ${roleName(g.comedienDay)}</small>` : ''}`);
@@ -279,7 +284,9 @@ function badges(g, p) {
   if (g.lovers.includes(p.id)) b.push('💘');
   if (p.charmed) b.push('🎶');
   if (p.infected) b.push('🧛');
-  if (G.isWolf(g, p) && !['loup', 'gml', 'infect', 'loup_blanc'].includes(p.role)) b.push('🐺');
+  if (G.isWolf(g, p) && !['loup', 'gml', 'infect', 'loup_blanc', 'mere'].includes(p.role)) b.push('🐺');
+  if (p.muted) b.push('🤐');
+  if (p.lostPower) b.push(`<small class="grp-tag">ex-${roleEmoji(p.lostPower)}</small>`);
   if (g.raven === p.id) b.push('🐦‍⬛');
   if (g.wildModel === p.id) b.push('🧒');
   if (p.revealed) b.push('🤪');
@@ -308,10 +315,10 @@ function vSheet(g, id) {
 }
 
 function vEncyclo() {
-  const order = ['Voleur', 'Comédien', 'Cupidon', 'Voyante', 'Renard', 'Amoureux', 'Juge Bègue (signe)', 'Deux Sœurs', 'Trois Frères', 'Enfant Sauvage', 'Montreur d’Ours', 'Corbeau', 'Salvateur', 'Chien-Loup (choix)', 'Loups-Garous (+ Petite Fille)', 'Loup-Garou Blanc (nuits paires)', 'Infect Père des Loups', 'Grand Méchant Loup', 'Sorcière', 'Gitane', 'Joueur de Flûte', 'Charmés'];
+  const order = ['Voleur', 'Comédien', 'Cupidon', 'Voyante', 'Singe Savant (une nuit)', 'Renard', 'Amoureux', 'Juge Bègue (signe)', 'Deux Sœurs', 'Trois Frères', 'Enfant Sauvage', 'Montreur d’Ours', 'Corbeau', 'Salvateur', 'Chien-Loup (choix)', 'Loups-Garous (+ Petite Fille)', 'Loup-Garou Blanc (nuits paires)', 'Infect Père des Loups', 'Puissante Mère des Loups (nuits 1 et 2)', 'Grand Méchant Loup', 'Sorcière', 'Gitane', 'Joueur de Flûte', 'Charmés'];
   return `${header('Les personnages', 'home')}<main>
-    ${Object.keys(CAMPS).map(camp => `<section class="card camp camp-${camp}"><h2>${CAMPS[camp].label}</h2>${ROLES.filter(r => r.camp === camp).map(r => `<details class="ency"><summary><span class="r-emo">${r.emoji}</span><b>${r.name}</b>${r.box > 1 ? ` <small>×${r.box}</small>` : ''}</summary><p>${r.long}</p></details>`).join('')}</section>`).join('')}
-    <section class="card"><h2>🌙 Ordre d’appel de la nuit</h2><ol class="order">${order.map(o => `<li>${o}</li>`).join('')}</ol><p class="hint">Voleur, Cupidon, Amoureux, Juge, Sœurs, Frères, Enfant Sauvage, Montreur et Chien-Loup ne sont appelés que la première nuit. L’application n’appelle que les rôles en jeu.</p></section>
+    ${Object.keys(CAMPS).map(camp => `<section class="card camp camp-${camp}"><h2>${CAMPS[camp].label}</h2>${ROLES.filter(r => r.camp === camp).map(r => `<details class="ency"><summary><span class="r-emo">${r.emoji}</span><b>${r.name}</b>${r.box > 1 ? ` <small>×${r.box}</small>` : ''}${r.ed ? ` <em class="pill ed">${r.ed}</em>` : ''}</summary><p>${r.long}</p></details>`).join('')}</section>`).join('')}
+    <section class="card"><h2>🌙 Ordre d’appel de la nuit</h2><ol class="order">${order.map(o => `<li>${o}</li>`).join('')}</ol><p class="hint">Voleur, Cupidon, Amoureux, Juge, Sœurs, Frères, Enfant Sauvage, Montreur et Chien-Loup ne sont appelés que la première nuit. Marionnettiste et Colosse n’ont pas d’appel : leur pouvoir se déclenche quand les loups les attaquent. L’ordre de l’édition 25 ans n’étant pas publié, le Singe Savant est placé après la Voyante et la Mère des Loups juste après le repas des loups. L’application n’appelle que les rôles en jeu.</p></section>
     <section class="card"><h2>☀️ Chaque journée</h2><ol class="order"><li>Révélation des victimes</li><li>Grognement de l’ours</li><li>Événement / Spirite / Garde Champêtre</li><li>Élection du Capitaine si besoin</li><li>Débat</li><li>Vote (Servante Dévouée, Ange, Idiot, Bouc)</li><li>Second vote si le Juge Bègue le décide</li></ol></section>
   </main>`;
 }
@@ -360,7 +367,7 @@ function gameMut(fn) { snapshot(); fn(S.game); save(); render(); }
 
 const ACTIONS = {
   go: el => go(el.dataset.to),
-  new: () => { S.setup.assign = []; S.setup.comedienCards = []; go('players'); },
+  new: () => { S.setup.assign = []; S.setup.comedienCards = []; S.setup.opts = { ...DEFAULT_OPTS }; delete S.setup.counts.gitane; save(); go('players'); },
   resume: () => { S.tab = 'flow'; go('game'); },
   pcount: el => { const p = S.setup.players; if (+el.dataset.d > 0 && p.length < 40) p.push(`Joueur ${p.length + 1}`); if (+el.dataset.d < 0 && p.length > 4) p.pop(); S.setup.assign = []; save(); render(); },
   pmove: el => { const p = S.setup.players, i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= p.length) return; [p[i], p[j]] = [p[j], p[i]]; S.setup.assign = []; save(); render(); },

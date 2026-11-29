@@ -3,8 +3,8 @@ import { ROLE, roleName, roleEmoji } from './roles.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const WOLF_CARDS = ['loup', 'gml', 'infect', 'loup_blanc'];
-const VILLAGE_POWERS = ['voyante', 'renard', 'corbeau', 'salvateur', 'sorciere', 'gitane', 'montreur', 'juge', 'chasseur', 'idiot', 'chevalier'];
+const WOLF_CARDS = ['loup', 'gml', 'infect', 'loup_blanc', 'mere'];
+const VILLAGE_POWERS = ['voyante', 'renard', 'corbeau', 'salvateur', 'sorciere', 'gitane', 'montreur', 'juge', 'chasseur', 'idiot', 'chevalier', 'marionnettiste', 'singe', 'colosse'];
 
 // ---------- Création ----------
 export function createGame({ players, assign, center, opts, counts }) {
@@ -71,7 +71,7 @@ const phaseLabel = g => g.phase === 'night' ? `Nuit ${g.turn}` : g.phase === 'da
 export { phaseLabel };
 
 // ---------- Morts et déclencheurs ----------
-const CAUSES = { loups: 'dévoré par les loups', gml: 'dévoré par le Grand Méchant Loup', lgb: 'tué par le Loup-Garou Blanc', poison: 'empoisonné par la Sorcière', vote: 'éliminé par le vote du village', chasseur: 'abattu par le Chasseur', chagrin: 'mort de chagrin (amoureux)', bouc: 'Bouc Émissaire (égalité)', epee: 'mort du tétanos (Épée Rouillée)', mj: 'éliminé par le meneur' };
+const CAUSES = { loups: 'dévoré par les loups', gml: 'dévoré par le Grand Méchant Loup', lgb: 'tué par le Loup-Garou Blanc', poison: 'empoisonné par la Sorcière', vote: 'éliminé par le vote du village', chasseur: 'abattu par le Chasseur', chagrin: 'mort de chagrin (amoureux)', bouc: 'Bouc Émissaire (égalité)', epee: 'mort du tétanos (Épée Rouillée)', mj: 'éliminé par le meneur', singe: 'a découvert un loup (Singe Savant)', colosse: 'emporté par le Colosse' };
 export const causeLabel = c => CAUSES[c] || c;
 
 export function kill(g, id, cause) {
@@ -94,7 +94,7 @@ export function kill(g, id, cause) {
     g.queue.push({ type: 'info', text: `🧒 Le modèle de l’Enfant Sauvage est mort : ${holders(g, 'enfant').map(x => x.name).join(', ')} devient Loup-Garou (sans l’annoncer). Réveillez-le avec les loups dès la prochaine nuit.` });
     log(g, 'L’Enfant Sauvage devient Loup-Garou.', '🧒');
   }
-  if (['loup', 'gml', 'infect', 'loup_blanc', 'enfant', 'chien_loup'].includes(p.role) || p.infected) {
+  if (['loup', 'gml', 'infect', 'loup_blanc', 'mere', 'enfant', 'chien_loup'].includes(p.role) || p.infected) {
     if (g.gmlActive && g.players.some(x => x.role === 'gml')) log(g, 'Le Grand Méchant Loup perd son second repas.', '🐗');
     g.gmlActive = false;
   }
@@ -103,6 +103,7 @@ export function kill(g, id, cause) {
     g.queue.push({ type: 'info', text: '👴 L’Ancien a été tué par le village : les villageois perdent leurs pouvoirs jusqu’à la fin de la partie.' });
     log(g, 'Les villageois perdent leurs pouvoirs (Ancien).', '👴');
   }
+  if (effRoles(g, p).includes('colosse') && powersOk(g, 'colosse') && ['loups', 'gml'].includes(cause)) g.queue.push({ type: 'colosse', id, cause });
   if (p.role === 'chevalier' && ['loups', 'gml'].includes(cause)) {
     const order = g.players; // ordre complet ; on cherche le 1er loup vivant à gauche
     const i = order.findIndex(x => x.id === id);
@@ -231,7 +232,7 @@ def('n_voleur', {
   applies: g => g.turn === 1 && has(g, 'voleur') && g.center.voleur.length === 2,
   view: g => {
     const [a, b] = g.center.voleur;
-    const W = ['loup', 'gml', 'infect']; const forced = W.includes(a) && W.includes(b);
+    const W = ['loup', 'gml', 'infect', 'mere']; const forced = W.includes(a) && W.includes(b);
     let h = say('Voleur, réveille-toi. Voici les deux cartes du centre : tu peux échanger ta carte contre l’une d’elles.');
     h += hint(`Cartes au centre : ${card(a)} et ${card(b)}`);
     if (forced) h += warn('Ce sont deux loups : le Voleur est obligé d’en prendre un.');
@@ -288,6 +289,34 @@ def('n_voyante', {
     return h + say('Voyante, rendors-toi.');
   },
   commit: g => { const [t] = sel(g, 'vo'); if (t) log(g, `La Voyante sonde ${P(g, t).name} : ${roleName(P(g, t).role)}.`, '🔮'); },
+});
+def('n_singe', {
+  emoji: '🐒', title: () => 'Le Singe Savant',
+  applies: g => acts(g, 'singe') && (!g.monkeyUsed || g.night.comedienRole === 'singe'),
+  view: g => {
+    const actor = actors(g, 'singe');
+    let h = say('Singe Savant, réveille-toi. Veux-tu utiliser ton pouvoir cette nuit ? Tu ne pourras le faire qu’une seule nuit dans la partie.');
+    h += choice(g, 'su', [{ v: 'no', label: 'Pas cette nuit' }, { v: 'yes', label: '🐒 Oui' }]);
+    if (val(g, 'su') !== 'yes') return h + say('Singe Savant, rendors-toi.');
+    const looks = sel(g, 'sg').map(id => P(g, id));
+    const caught = looks.some(p => isWolf(g, p));
+    if (looks.length) h += `<ol class="sum">${looks.map(p => `<li>${esc(p.name)} : ${card(p.role)}${isWolf(g, p) ? ' 🐺' : ''}</li>`).join('')}</ol>`;
+    if (caught) h += `<div class="reveal bad">🐺 Le Singe est tombé sur un loup : il sera éliminé à l’aube.</div>`;
+    else {
+      h += say(looks.length ? 'C’est un villageois. Veux-tu découvrir un autre joueur ?' : 'Désigne le joueur dont tu veux découvrir le rôle.');
+      h += chipsFor(g, 'sg', alive(g).filter(p => !actor.includes(p) && !looks.includes(p)), 99);
+      h += hint('Montrez-lui la carte de chaque joueur choisi. Il peut s’arrêter quand il veut (passez à la suite).');
+    }
+    return h + say('Singe Savant, rendors-toi.');
+  },
+  commit: g => {
+    if (val(g, 'su') !== 'yes') return;
+    const looks = sel(g, 'sg').map(id => P(g, id));
+    if (!looks.length) return 'Choisissez au moins un joueur, ou « Pas cette nuit ».';
+    if (g.night.comedienRole !== 'singe' || !has(g, 'singe')) g.monkeyUsed = true;
+    log(g, `Le Singe Savant découvre : ${looks.map(p => p.name + ' (' + roleName(p.role) + ')').join(', ')}.`, '🐒');
+    if (looks.some(p => isWolf(g, p))) g.night.monkeyDeath = actors(g, 'singe')[0]?.id;
+  },
 });
 def('n_renard', {
   emoji: '🦊', title: () => 'Le Renard',
@@ -406,6 +435,31 @@ def('n_infect', {
     log(g, `${v.name} est infecté et devient Loup-Garou.`, '🧛');
   },
 });
+def('n_mere', {
+  emoji: '🐾', title: () => 'La Puissante Mère des Loups',
+  applies: g => has(g, 'mere') && g.turn <= 2,
+  view: g => {
+    let h = say('Puissante Mère des Loups, réveille-toi seule. Désigne le joueur dont tu veux retirer le pouvoir.');
+    h += chipsFor(g, 'mr', alive(g).filter(p => p.role !== 'mere'), 1);
+    const [t] = sel(g, 'mr');
+    if (t) {
+      const p = P(g, t);
+      if (isWolf(g, p)) h += `<div class="reveal">Sans effet : c’est un loup.</div>`;
+      else if (team(g, p) === 'village' && !['villageois', 'vv'].includes(p.role)) h += `<div class="reveal bad">${esc(p.name)} perd son pouvoir (${esc(roleName(p.role))}) et devient Simple Villageois.</div>` + hint('Touchez discrètement son épaule et montrez-lui une carte Simple Villageois. S’il est amoureux, il le reste.');
+      else h += `<div class="reveal">Aucun pouvoir de villageois à retirer.</div>`;
+    }
+    return h + say('Puissante Mère des Loups, rendors-toi.');
+  },
+  commit: g => {
+    const [t] = sel(g, 'mr'); if (!t) return;
+    const p = P(g, t);
+    if (!isWolf(g, p) && team(g, p) === 'village' && !['villageois', 'vv'].includes(p.role)) {
+      p.lostPower = p.role; log(g, `La Mère des Loups retire son pouvoir à ${p.name} (${roleName(p.role)}).`, '🐾');
+      if (p.role === 'ancien') p.lives = 1;
+      p.role = 'villageois';
+    } else log(g, `La Mère des Loups désigne ${p.name} : sans effet.`, '🐾');
+  },
+});
 def('n_gml', {
   emoji: '🐗', title: () => 'Le Grand Méchant Loup',
   applies: g => has(g, 'gml') && g.gmlActive,
@@ -493,6 +547,7 @@ def('d_reveil', {
     let h = say('C’est le matin, le village se réveille, tout le monde ouvre les yeux…');
     if (!d.length) h += say('Miracle ! Personne n’est mort cette nuit.');
     else h += say(`Cette nuit, ${d.map(x => `<b>${pn(g, x.id)}</b> (${esc(roleName(P(g, x.id).role))})`).join(' et ')} ${d.length > 1 ? 'ont' : 'a'} été retrouvé${d.length > 1 ? 's' : ''} sans vie.`);
+    if (g.day.puppet) h += say(`Les loups ont attaqué <b>${pn(g, g.day.puppet)}</b>… mais c’est sa marionnette qui a été dévorée ! Il révèle sa carte de Marionnettiste et reste en jeu, mais ne peut plus parler (gestes autorisés, il vote toujours).`);
     if (g.opts.cacherRoles && d.length) h += hint('Option « ne pas révéler les rôles » : annoncez seulement les noms.');
     return h;
   },
@@ -548,6 +603,7 @@ def('d_debat', {
     if (g.turn === 0 && g.angelWindow) tips.push('👼 Rappelez que l’Ange est en jeu : s’il est éliminé maintenant, il gagne !');
     if (g.raven && P(g, g.raven)?.alive) tips.push(`🐦‍⬛ Une affiche du Corbeau accuse <b>${pn(g, g.raven)}</b> : +2 voix contre lui au vote.`);
     if (g.boucVoters) tips.push(`🐐 Seuls votent aujourd’hui : ${names(g, g.boucVoters.map(id => P(g, id)).filter(p => p?.alive)) || 'personne'}.`);
+    const mu = alive(g).filter(p => p.muted); if (mu.length) tips.push(`🪆 Muet (gestes uniquement, vote autorisé) : ${names(g, mu)}. Une nouvelle désignation l’élimine.`);
     const nv = alive(g).filter(p => !p.canVote); if (nv.length) tips.push(`🤪 Sans droit de vote : ${names(g, nv)}.`);
     if (g.captain) tips.push(`👑 Capitaine : <b>${pn(g, g.captain)}</b> (voix double).`);
     if (has(g, 'servante')) tips.push('🙇‍♀️ Pensez à laisser un instant à la Servante Dévouée avant de révéler la carte de l’éliminé.');
@@ -654,7 +710,7 @@ def('n_chienloup2', {
 
 export const STEPS = S;
 const PREP = ['prep_intro', 'prep_sectaire', 'prep_capitaine'];
-const NIGHT = ['n_start', 'n_voleur', 'n_comedien', 'n_cupidon', 'n_voyante', 'n_renard', 'n_amoureux', 'n_juge', 'n_soeurs', 'n_freres', 'n_enfant', 'n_enfant2', 'n_montreur', 'n_corbeau', 'n_salvateur', 'n_chienloup', 'n_chienloup2', 'n_loups', 'n_loup_blanc', 'n_infect', 'n_gml', 'n_sorciere', 'n_gitane', 'n_flute', 'n_charmes', 'n_end'];
+const NIGHT = ['n_start', 'n_voleur', 'n_comedien', 'n_cupidon', 'n_voyante', 'n_singe', 'n_renard', 'n_amoureux', 'n_juge', 'n_soeurs', 'n_freres', 'n_enfant', 'n_enfant2', 'n_montreur', 'n_corbeau', 'n_salvateur', 'n_chienloup', 'n_chienloup2', 'n_loups', 'n_loup_blanc', 'n_infect', 'n_mere', 'n_gml', 'n_sorciere', 'n_gitane', 'n_flute', 'n_charmes', 'n_end'];
 const DAY = ['d_reveil', 'd_ours', 'd_event', 'd_spirite', 'd_capitaine', 'd_garde', 'd_debat', 'd_vote', 'd_vote2', 'd_end'];
 const SEQ = { prep: PREP, night: NIGHT, day: DAY };
 
@@ -666,10 +722,12 @@ function firstStep(g, seq, from = -1) {
 export function resolveNight(g) {
   const deaths = [], notes = [];
   const n = g.night;
+  let puppet = null;
   const devour = (id, cause) => {
     if (!id) return; const p = P(g, id); if (!p?.alive) return;
     if (n.protected === id && p.role !== 'petite_fille') { notes.push(`${p.name} était protégé par le Salvateur.`); return; }
     if (n.saved === id) { notes.push(`${p.name} a été sauvé par la Sorcière.`); return; }
+    if (p.role === 'marionnettiste' && !g.puppetUsed && !puppet && powersOk(g, 'marionnettiste')) { puppet = id; notes.push(`${p.name} (Marionnettiste) : sa marionnette prend le coup.`); return; }
     if (p.role === 'ancien' && p.lives > 1) { notes.push(`${p.name} (Ancien) survit à sa première attaque.`); return; }
     if (!deaths.some(d => d.id === id)) deaths.push({ id, cause });
   };
@@ -679,7 +737,8 @@ export function resolveNight(g) {
   devour(n.lgbVictim, 'lgb');
   if (n.poisoned && !deaths.some(d => d.id === n.poisoned)) deaths.push({ id: n.poisoned, cause: 'poison' });
   if (n.rusty && P(g, n.rusty)?.alive && !deaths.some(d => d.id === n.rusty)) deaths.push({ id: n.rusty, cause: 'epee' });
-  return { deaths, notes };
+  if (n.monkeyDeath && P(g, n.monkeyDeath)?.alive && !deaths.some(d => d.id === n.monkeyDeath)) deaths.push({ id: n.monkeyDeath, cause: 'singe' });
+  return { deaths, notes, puppet };
 }
 
 function beginNight(g) {
@@ -699,7 +758,8 @@ function beginDay(g) {
     const p = id && P(g, id);
     if (p && p.alive && p.role === 'ancien' && p.lives > 1 && !(n.infect && id === n.wolfVictim) && n.protected !== id && n.saved !== id) p.lives -= 1;
   });
-  g.phase = 'day'; g.day = { deaths: r.deaths, notes: r.notes, secondVote: false };
+  if (r.puppet) { g.puppetUsed = true; P(g, r.puppet).muted = true; log(g, `La marionnette de ${P(g, r.puppet).name} est détruite : il révèle sa carte et devient muet.`, '🪆'); }
+  g.phase = 'day'; g.day = { deaths: r.deaths, notes: r.notes, secondVote: false, puppet: r.puppet || null };
   log(g, g.turn === 0 ? '— Jour 0 (Ange) —' : `— Jour ${g.turn} —`, '☀️');
   g.stepId = firstStep(g, DAY);
 }
@@ -743,6 +803,7 @@ export function advance(g) {
 export function promptView(g, q) {
   if (q.type === 'info') return { title: 'À savoir', body: `<p>${esc(q.text)}</p>`, ok: 'Compris' };
   if (q.type === 'chasseur') return { title: '🏹 Le Chasseur tire !', body: say(`${pn(g, q.id)} était Chasseur : avant de mourir, il abat un joueur de son choix.`) + chipsFor(g, 'q', alive(g), 1), ok: 'Valider le tir', skip: 'Ne tire pas' };
+  if (q.type === 'colosse') { const w = alive(g).filter(p => isWolf(g, p) && (q.cause !== 'gml' || p.role === 'gml')); return { title: '🗿 Le Colosse se défend', body: say(`${pn(g, q.id)} était le Colosse ! Je te désigne les loups-garous : choisis celui que tu emportes avec toi.`) + chipsFor(g, 'q', w, 1), ok: 'Emporter ce loup', skip: 'Personne' }; }
   if (q.type === 'successeur') return { title: '👑 Succession du Capitaine', body: say(`${pn(g, q.id)}, dans ton dernier souffle, désigne ton successeur.`) + chipsFor(g, 'q', alive(g), 1, { showRole: false }), ok: 'Nommer', skip: 'Personne' };
   if (q.type === 'bouc') return { title: '🐐 Dernière volonté du Bouc', body: say('Bouc Émissaire, désigne qui aura le droit de voter demain.') + chipsFor(g, 'q', alive(g), 99, { showRole: false }), ok: 'Valider', skip: 'Tout le monde votera' };
   return { title: '?', body: '', ok: 'OK' };
@@ -751,6 +812,7 @@ export function resolvePrompt(g, skip) {
   const q = g.queue[0]; if (!q) return;
   const [t] = sel(g, 'q');
   if (q.type === 'chasseur' && !skip) { if (!t) return 'Choisissez la cible.'; g.queue.shift(); g.ui.q = []; log(g, `Le Chasseur abat ${P(g, t).name}.`, '🏹'); kill(g, t, 'chasseur'); return; }
+  if (q.type === 'colosse' && !skip) { if (!t) return 'Choisissez le loup emporté.'; g.queue.shift(); g.ui.q = []; log(g, `Le Colosse emporte ${P(g, t).name}.`, '🗿'); kill(g, t, 'colosse'); return; }
   if (q.type === 'successeur' && !skip) { if (!t) return 'Choisissez le successeur.'; g.captain = t; g.hadCaptain = true; log(g, `${P(g, t).name} devient Capitaine.`, '👑'); }
   if (q.type === 'successeur' && skip) g.hadCaptain = true;
   if (q.type === 'bouc' && !skip) { g.boucVoters = [...sel(g, 'q')]; log(g, `Le Bouc Émissaire désigne les votants de demain : ${g.boucVoters.map(id => P(g, id).name).join(', ') || 'personne'}.`, '🐐'); }
